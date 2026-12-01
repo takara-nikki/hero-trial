@@ -140,6 +140,10 @@ body.tab-lib .wrap.shell,body.tab-box .wrap.shell,body.tab-set .wrap.shell{paddi
 body.inBattle #oniPal{display:none}
 @media (prefers-reduced-motion:reduce){#oniPal *{animation:none!important}.oniSay.pop{animation:none}}
 @media (min-width:900px){#gameView>#oniPal{grid-column:1/-1;grid-row:auto}}
+/* 捲軸一直顯示（iOS 會自動藏捲軸，改用自己畫的） */
+#note,#passage{scrollbar-width:none}#note::-webkit-scrollbar,#passage::-webkit-scrollbar{display:none}
+.kbar{position:absolute;width:4px;border-radius:4px;background:rgba(255,255,255,.12);pointer-events:none;z-index:2}
+.kbar>b{position:absolute;left:0;right:0;border-radius:4px;background:rgba(255,255,255,.6)}
 </style></head><body>
 
 <title>タカラ勇者試煉</title>
@@ -1315,6 +1319,17 @@ function speak(t,rateOv){try{speechSynthesis.cancel();
     line.replace(/([。！？!?])/g,"$1|").split("|").map(x=>x.trim()).filter(Boolean).forEach(p=>{const u=new SpeechSynthesisUtterance(p);u.lang="ja-JP";if(v)u.voice=v;u.rate=rateOv||VO.rate;u.pitch=pitch;speechSynthesis.speak(u)})});
   if(speechSynthesis.paused)speechSynthesis.resume();
 }catch(e){$("msg").textContent="這個瀏覽器不能播放語音，原文："+t}}
+/* 捲軸一直顯示：內容超出時，右側常駐一條捲軸 */
+function keepBar(el){const par=el.parentElement;if(getComputedStyle(par).position==="static")par.style.position="relative";
+  const bar=document.createElement("i");bar.className="kbar";bar.hidden=true;bar.innerHTML="<b></b>";par.appendChild(bar);
+  const up=()=>{if(el.hidden||el.offsetParent===null||el.scrollHeight<=el.clientHeight+2){bar.hidden=true;return}
+    bar.hidden=false;const pad=8,H=el.clientHeight-pad*2,th=Math.max(28,H*el.clientHeight/el.scrollHeight),mx=el.scrollHeight-el.clientHeight;
+    bar.style.top=el.offsetTop+pad+"px";bar.style.height=H+"px";bar.style.left=el.offsetLeft+el.offsetWidth-9+"px";
+    bar.firstChild.style.height=th+"px";bar.firstChild.style.top=(mx?el.scrollTop/mx:0)*(H-th)+"px"};
+  el.addEventListener("scroll",up,{passive:true});addEventListener("resize",up);
+  try{new ResizeObserver(up).observe(el);new ResizeObserver(up).observe(par)}catch(e){}
+  new MutationObserver(()=>requestAnimationFrame(up)).observe(el,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:["hidden"]})}
+keepBar($("note"));keepBar($("passage"));
 $("play").onclick=()=>speak(B.qs[B.i].say);
 /* 錯題本：不方便出聲時，聽力題先跳過（不算錯，留在錯題本，下次還會出現） */
 $("skipL").onclick=()=>{if(!B||$("next").hidden===false)return;try{speechSynthesis.cancel()}catch(e){}
